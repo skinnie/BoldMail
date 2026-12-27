@@ -1,4 +1,4 @@
-import boldhttps.Utf8;
+import boldhttps.*;
 import java.util.Arrays;
 
 public final class DisplayTest {
@@ -12,9 +12,19 @@ public final class DisplayTest {
             check(Emoji.display(input,false).equals(input));
             check(Emoji.display(input,true).equals("Olá! "+Emoji.label(i)+" [U+1F680]"));
         }
+        MailTask inbox=new MailTask();
+        Message a=new Message(),b=new Message();
+        a.from="Marta";a.subject="Train tickets";a.unread=true;
+        b.from="João";b.subject="Coffee";b.flagged=true;
+        inbox.items.addElement(a);inbox.items.addElement(b);inbox.count=2182;
+        check(InboxSearch.filter(inbox," mArTa ",1).items.firstElement()==a);
+        check(InboxSearch.filter(inbox,"TRAIN",2).count==0);
+        check(InboxSearch.filter(inbox,"",2).items.firstElement()==b);
+        check(InboxSearch.filter(inbox,"coffee",0).count==1);
+        check(inbox.count==2182&&inbox.items.size()==2);
         Stamp stamp=new Stamp("Mon,  7 Dec 2026 10:20:30 +0000");
         check(stamp.day.equals("7 Dec 2026")&&stamp.time.equals("10:20"));
         check(new Stamp("unknown").day.equals(""));
-        System.out.println("Unicode, emoji fallback and timestamp tests passed");
+        System.out.println("Local inbox search, Unicode, emoji fallback and timestamp tests passed");
     }
 }

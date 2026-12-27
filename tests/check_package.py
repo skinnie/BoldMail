@@ -14,6 +14,7 @@ with zipfile.ZipFile(pkg) as z,zipfile.ZipFile(app/'out/boldmail.cod') as bundle
     assert z.testzip() is None and z.read('boldmail.jad')==jad
     assert z.read('README.md')==(app/'README.md').read_bytes()
     assert z.read('TLS-OS71.md')==(app/'TLS-OS71.md').read_bytes()
+    assert z.read("FIRMWARE.md")==(app/"FIRMWARE.md").read_bytes()
     for name in ['setup_https.py','setup_https.html']:
         assert b'boldmail.bin' in z.read(name) and b'boldhttps.bin' not in z.read(name)
     assert not any(n.endswith('.bin') for n in z.namelist())

@@ -5,7 +5,7 @@ import org.bouncycastle.util.encoders.Base64;
 
 public final class Message {
     public String uid="",validity="",from="",subject="",date="",reply="",id="",text="";
-    public boolean unread;
+    public boolean unread,flagged;
     public static boolean address(String s){
         int at=s.indexOf('@');
         if(at<1||at!=s.lastIndexOf('@')||at>=s.length()-1||s.length()>254)return false;

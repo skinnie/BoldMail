@@ -75,4 +75,4 @@ test -s out/BouncyCastle-LICENSE.txt
 rm -f "BoldMail-${VERSION}-9900.zip"
 sed 's/Bold Podcasts/BoldMail/g;s/BOLD PODCASTS/BOLDMAIL/g;s/boldhttps.bin/boldmail.bin/g;s/HTTPS/TLS/g;s/Skip this step if TLS already works/Skip this step if BoldMail has already imported its file/;s/open a show in .* on the Bold/run Test connections in BoldMail/' "$LIB/setup_https.html" > out/setup_https.html
 sed 's/boldhttps.bin/boldmail.bin/g;s/Bold Podcasts/BoldMail/g;s/open a show in My podcasts/run Test connections in BoldMail/g' "$LIB/setup_https.py" > out/setup_https.py
-zip -q -j "BoldMail-${VERSION}-9900.zip" out/ota/* out/*LICENSE* out/setup_https.* README.md TLS-OS71.md
+zip -q -j "BoldMail-${VERSION}-9900.zip" out/ota/* out/*LICENSE* out/setup_https.* README.md TLS-OS71.md FIRMWARE.md

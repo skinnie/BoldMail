@@ -21,12 +21,14 @@ public class ProtocolTest implements MailProtocol.Report {
         String replies="";
         for(int i=8;i<=32;i++){
             String body="From: Person "+i+"\r\nSubject: A\r\n folded subject\r\n\r\n";
-            replies+="* "+i+" FETCH (UID "+i+" FLAGS () BODY[HEADER.FIELDS (FROM SUBJECT)]<0> {"+body.length()+"}\r\n"+body+")\r\n";
+            replies+="* "+i+" FETCH (UID "+i+" FLAGS ("+(i==32?"\\Flagged":i==31?"\\Seen":"")+") BODY[HEADER.FIELDS (FROM SUBJECT)]<0> {"+body.length()+"}\r\n"+body+")\r\n";
         }
         MailTask list=new MailTask();
         server(inbox+replies+"A4 OK done\r\n").imap(account,pass,list);
         Message first=(Message)list.items.firstElement();
-        check(list.items.size()==25&&list.count==32&&first.uid.equals("32")&&first.unread);
+        check(list.items.size()==25&&list.count==32&&first.uid.equals("32")&&first.unread&&first.flagged);
+        Message second=(Message)list.items.elementAt(1);
+        check(!second.flagged&&!second.unread);
         check(first.from.equals("Person 32")&&first.subject.equals("A folded subject"));
         check(!log.contains(pass)&&!log.contains("Person"));
         check(sent.toString().contains("EXAMINE INBOX")&&sent.toString().contains("FETCH 8:32 (UID FLAGS BODY.PEEK"));

@@ -25,10 +25,12 @@ class DeviceTest {
             check(FileConnection.files.get(path).toString("UTF-8").equals(text));
             b.card=false;
         }
-        check(AddressBook.lookup("").size()==50&&PIMList.closed);
-        Vector results=AddressBook.lookup("MaRTa 59");
+        check(AddressBook.lookup("",null).size()==50&&PIMList.closed);
+        check(AddressBook.books().length==2);
+        Vector results=AddressBook.lookup("MaRTa 59","Personal");
+        check("Personal".equals(javax.microedition.pim.PIM.requested));
         check(results.size()==1&&((String[])results.firstElement())[1].equals("mail59@example.invalid"));
-        check(AddressBook.lookup("MAIL17@").size()==1&&PIMList.closed);
+        check(AddressBook.lookup("MAIL17@",null).size()==1&&PIMList.closed);
         System.out.println("Account, settings, contact and text export simulations passed");
     }
 }

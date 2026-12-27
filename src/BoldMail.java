@@ -5,7 +5,7 @@ import net.rim.device.api.ui.container.*;
 import net.rim.device.api.ui.component.*;
 
 public final class BoldMail extends UiApplication {
-    private static final String VERSION="0.2.0";
+    private static final String VERSION="0.2.1";
     private final Font font=Font.getDefault().derive(Font.PLAIN,Math.max(21,Math.min(24,Font.getDefault().getHeight())));
     private final String[] routes={"Wi-Fi only","Mobile data (2G/3G)","Auto (Wi-Fi first)"};
     private final Vector rows=new Vector();
@@ -23,7 +23,33 @@ public final class BoldMail extends UiApplication {
     private Probe active;
 
     private String account,passcode,status="";
-    private MailTask inbox;
+    private MailTask inbox,unfiltered;
+    private int priorCursor,priorFirst;
+    private void clearSearch(){
+        if(unfiltered==null)return;
+        list(unfiltered);
+        unfiltered=null;cursor=priorCursor;first=priorFirst;
+    }
+    private final class Find extends MainScreen {
+        private final EditField query=new EditField("From or subject: ","",100,TextField.NO_NEWLINE);
+        private final ObjectChoiceField kind=new ObjectChoiceField("Show: ",new String[]{"All","Unread","Starred"},0);
+        Find(){
+            setTitle("Find on this page");setFont(font);
+            add(query);add(kind);
+            add(button("Find",new Runnable(){public void run(){findMatches();}}));
+        }
+        private void findMatches(){
+            MailTask matches=InboxSearch.filter(unfiltered==null?inbox:unfiltered,query.getText(),kind.getSelectedIndex());
+            if(matches.count==0){Dialog.alert("No matches on this page.");return;}
+            if(unfiltered==null){unfiltered=inbox;priorCursor=cursor;priorFirst=first;}
+            popScreen(this);list(matches);
+        }
+        public boolean onClose(){popScreen(this);return true;}
+        protected boolean keyChar(char c,int flags,int time){
+            if(query.isFocus()&&(c=='\n'||c=='\r')){findMatches();return true;}
+            return super.keyChar(c,flags,time);
+        }
+    }
     private Stamp[] stamps;
     private boolean listing,sending;
     private boolean forwardAfterLoad;
@@ -108,7 +134,7 @@ public final class BoldMail extends UiApplication {
                 }else if(task.read!=null)displayMessage(task.read);
                 else{
                     if(!listing&&rememberLogin){prefs.remember(username);savePrefs();}
-                    list(task);
+                    unfiltered=null;list(task);
                 }
                 home.invalidate();
             }});}
@@ -192,7 +218,7 @@ public final class BoldMail extends UiApplication {
             String title=m==null?"":m.subject;
             if(forward)title="Fwd: "+title;
             else if(m!=null&&!title.toLowerCase().startsWith("re:"))title="Re: "+title;
-            to=new EditField("To: ",original,254,EditField.FILTER_EMAIL);
+            to=new EmailAddressEditField("To: ",original,254);
             subject=new EditField("Subject: ",title.substring(0,Math.min(title.length(),200)),200,0);
             String text=forward?"\n\n----- Forwarded text -----\nFrom: "+m.from+"\nDate: "+m.date+
                 "\nSubject: "+m.subject+"\n\n"+m.text:"";
@@ -259,7 +285,7 @@ public final class BoldMail extends UiApplication {
     private void reset(){
         if(active!=null)active.cancel();
         active=null;
-        report=listing=false;account=passcode=null;inbox=null;status="";
+        report=listing=false;account=passcode=null;inbox=unfiltered=null;stamps=null;status="";
         cursor=first=0;tool=-1;
         rows.removeAllElements();
         rows.addElement("Open inbox\n"+(prefs.primary().length()==0?"Sign in to Gmail":prefs.primary()));
@@ -329,10 +355,12 @@ public final class BoldMail extends UiApplication {
                 if(listing)reset();
                 pushScreen(new Accounts());
             }}));
-            add(new SeparatorField());add(theme);add(layoutChoice);add(emoji);add(contacts);
+            add(new SeparatorField());add(theme);add(layoutChoice);add(emoji);
+            add(new LabelField("System font sample  "+Emoji.symbols[0]+"  "+Emoji.symbols[4]+"  "+Emoji.symbols[5]+"  "+Emoji.symbols[12]));
+            add(contacts);
             add(new SeparatorField());add(location);add(network);add(port);
             add(button("Keyboard shortcuts",new Runnable(){public void run(){
-                Dialog.alert("C   Compose\nR   Reply\nF   Forward\nU   Next unread on page\nT / B   Top / bottom\nEnter   Open or select\nSpace   Page down\nN / P   Next / previous in reader\nMenu   Refresh and more\nBack   Return");
+                Dialog.alert("C   Compose\nR   Reply\nF   Forward\nS   Find on this page\nU   Next unread on page\nT / B   Top / bottom\nEnter   Open or select\nSpace   Page down\nN / P   Next / previous in reader\nMenu   Refresh and more\nBack   Return");
             }}));
             if(!listing)add(button("Test connections",new Runnable(){public void run(){if(apply())start(0,null,null);}}));
             add(new LabelField("Use Save message as text in the reader menu. Mail stays on Gmail unless you export it."));
@@ -376,20 +404,44 @@ public final class BoldMail extends UiApplication {
         private final VerticalFieldManager results=new VerticalFieldManager();
         private final EditField target;
         private boolean closed,searching;
+        private final ObjectChoiceField books=new ObjectChoiceField("Address book: ",new String[]{"Default"},0);
+        private String[] names=new String[0];
         Directory(EditField field){
             target=field;
             setTitle("Phone contacts");setFont(font);
+            add(books);
             add(query);add(button("Search",new Runnable(){public void run(){search();}}));
             add(results);
             results.add(new LabelField("Search by name or address. Leave blank for the first 50 addresses."));
+            discover();
+        }
+        private void discover(){
+            searching=true;
+            new Thread(){public void run(){
+                final String[] available=AddressBook.books();
+                invokeLater(new Runnable(){public void run(){
+                    if(closed)return;
+                    searching=false;
+                    names=available;
+                    if(names.length>0){
+                        String[] choices=new String[names.length+1];
+                        choices[0]="Default";
+                        System.arraycopy(names,0,choices,1,names.length);
+                        books.setChoices(choices);
+                        books.setSelectedIndex(0);
+                    }
+                }});
+            }}.start();
         }
         private void search(){
             if(searching)return;
             searching=true;results.deleteAll();results.add(new LabelField("Reading contacts..."));
             final String term=query.getText().trim();
+            int choice=books.getSelectedIndex();
+            final String book=choice>0?names[choice-1]:null;
             new Thread(){public void run(){
                 Vector found=null;
-                try{found=AddressBook.lookup(term);}catch(Exception ignored){}
+                try{found=AddressBook.lookup(term,book);}catch(Exception ignored){}
                 final Vector matches=found;
                 invokeLater(new Runnable(){public void run(){
                     if(closed)return;
@@ -431,7 +483,7 @@ public final class BoldMail extends UiApplication {
         public boolean onClose(){popScreen(this);return true;}
     }
     private final class Login extends MainScreen {
-        private final EditField email=new EditField("Email: ","",254,EditField.FILTER_EMAIL);
+        private final EditField email=new EmailAddressEditField("Email: ","",254);
         private final PasswordEditField secret=new PasswordEditField("App password: ","",24,0);
         private final CheckboxField remember=new CheckboxField("Remember email address",true);
         Login(String address){
@@ -484,6 +536,7 @@ public final class BoldMail extends UiApplication {
                 if(!listing)reset();else invalidate();
             }else if(tool>=0){tool=-1;invalidate();}
             else if(report){listener=null;reset();}
+            else if(unfiltered!=null)clearSearch();
             else if(listing){requestBackground();}
             else System.exit(0);
             return true;
@@ -495,6 +548,8 @@ public final class BoldMail extends UiApplication {
                         final int n=i;
                         menu.add(new MenuItem(ACTIONS[i],11+i,2+i){public void run(){action(n);}});
                     }
+                    menu.add(new MenuItem("Find on this page",14,5){public void run(){pushScreen(new Find());}});
+                    if(unfiltered!=null)menu.add(new MenuItem("Show whole page",16,6){public void run(){clearSearch();}});
                     menu.add(new MenuItem("Refresh",15,5){public void run(){load(0);}});
                     menu.add(new MenuItem("Sign out",30,10){public void run(){reset();}});
                 }else{
@@ -523,6 +578,7 @@ public final class BoldMail extends UiApplication {
             if(listing&&active==null&&k=='c')action(0);
             else if(listing&&active==null&&k=='r')action(1);
             else if(listing&&active==null&&k=='f')action(2);
+            else if(listing&&active==null&&k=='s')pushScreen(new Find());
             else if(listing&&active==null&&k=='u'){
                 int count=inbox.items.size();
                 for(int j=1;j<=count;j++){
@@ -605,9 +661,9 @@ public final class BoldMail extends UiApplication {
             int h=getHeight(),w=getWidth(),b=bar(),n=rows.size(),fh=font.getHeight();
             g.setFont(font);g.setColor(bg());g.fillRect(0,0,w,h);
             gradient(g,0,b,0x414347,0x151619);
-            String right=listing?""+inbox.count+" total":report?(n==0?"":(cursor+1)+" / "+n):VERSION;
+            String right=listing?""+inbox.count+(unfiltered==null?" total":" found"):report?(n==0?"":(cursor+1)+" / "+n):VERSION;
             int x=w-13-font.getAdvance(right);
-            label(g,listing?"Inbox   "+account:report?"Connection results":"BoldMail",12,(b-fh)/2,x-24,0xebedef);
+            label(g,listing?(unfiltered==null?"Inbox   ":"Search   ")+account:report?"Connection results":"BoldMail",12,(b-fh)/2,x-24,0xebedef);
             g.setColor(0xc3c8ce);g.drawText(right,x,(b-fh)/2);
             first=Math.min(first,cursor);
             int used=0;
@@ -635,6 +691,13 @@ public final class BoldMail extends UiApplication {
                     String stamp=stamps[i].time;
                     int width=font.getAdvance(stamp);
                     end-=width+13;
+                    if(((Message)inbox.items.elementAt(i)).flagged){
+                        end-=26;
+                        int sy=y+(prefs.compact?(rh-fh)/2:5)+(fh-18)/2;
+                        g.setColor(focus?0xffdc67:prefs.light?0xbf6500:0xffc048);
+                        g.fillRect(end,sy,2,19);
+                        for(int j=0;j<12;j++)g.drawLine(end+2,sy+j,end+17-j/2,sy+j);
+                    }
                     g.setColor(focus?0xffffff:dim());g.drawText(stamp,w-12-width,y+(prefs.compact?(rh-fh)/2:5));
                 }
                 boolean single=item(i)&&prefs.compact;

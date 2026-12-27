@@ -6,9 +6,18 @@ final class AddressBook {
     static String part(String[] parts,int index){
         return index>=0&&index<parts.length&&parts[index]!=null?parts[index]:"";
     }
-    static Vector lookup(String term)throws PIMException{
+    static String[] books(){
+        try{
+            String[] names=PIM.getInstance().listPIMLists(PIM.CONTACT_LIST);
+            if(names!=null)return names;
+        }catch(Exception ignored){}
+        return new String[0];
+    }
+    static Vector lookup(String term,String book)throws PIMException{
         Vector results=new Vector();
-        PIMList list=PIM.getInstance().openPIMList(PIM.CONTACT_LIST,PIM.READ_ONLY);
+        PIM pim=PIM.getInstance();
+        PIMList list=book==null?pim.openPIMList(PIM.CONTACT_LIST,PIM.READ_ONLY):
+            pim.openPIMList(PIM.CONTACT_LIST,PIM.READ_ONLY,book);
         try{
             if(!list.isSupportedField(Contact.EMAIL))return results;
             Enumeration all=list.items();

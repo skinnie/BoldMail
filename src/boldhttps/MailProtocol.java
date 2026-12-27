@@ -61,6 +61,7 @@ public final class MailProtocol {
             Message item=new Message();
             item.uid=uid;item.validity=validity;
             item.unread=attrs.indexOf("\\SEEN")<0;
+            item.flagged=attrs.indexOf("\\FLAGGED")>=0;
             item.headers(raw);
             int i=0;
             while(i<task.items.size()&&Long.parseLong(((Message)task.items.elementAt(i)).uid)>Long.parseLong(uid))i++;
