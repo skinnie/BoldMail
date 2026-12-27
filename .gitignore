@@ -1,0 +1,8 @@
+/build/
+/out/
+*.zip
+*.bin
+*.key
+*.pem
+.env*
+__pycache__/
