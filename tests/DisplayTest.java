@@ -12,6 +12,12 @@ public final class DisplayTest {
             check(Emoji.display(input,false).equals(input));
             check(Emoji.display(input,true).equals("Olá! "+Emoji.label(i)+" [U+1F680]"));
         }
+        boolean[] support=new boolean[Emoji.symbols.length];
+        String sample=Emoji.symbols[0]+" "+Emoji.symbols[4]+" "+Emoji.symbols[5];
+        check(Emoji.render(sample,support).equals("[Smile] [Heart] [Thumbs up]"));
+        support[4]=true;
+        check(Emoji.render(sample,support).equals("[Smile] "+Emoji.symbols[4]+" [Thumbs up]"));
+        check(Emoji.render(sample,null).equals("[Smile] [Heart] [Thumbs up]"));
         MailTask inbox=new MailTask();
         Message a=new Message(),b=new Message();
         a.from="Marta";a.subject="Train tickets";a.unread=true;

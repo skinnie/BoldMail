@@ -45,6 +45,11 @@ public final class Probe {
     }
     private volatile StreamConnection socket;
     private volatile boolean stopped;
+    private volatile MailProtocol session;
+    private InputStream input;
+    private OutputStream output;
+    private String owner;
+    private int route;
     private final MailProtocol.Report log;
     public Probe(MailProtocol.Report report){log=report;}
     public void cancel(){
@@ -52,8 +57,12 @@ public final class Probe {
         new Thread(){public void run(){close();}}.start();
     }
     private void close(){
+        session=null;
         StreamConnection s=socket;
         if(s!=null)try{s.close();}catch(Exception ignored){}
+        if(input!=null)try{input.close();}catch(Exception ignored){}
+        if(output!=null)try{output.close();}catch(Exception ignored){}
+        socket=null;input=null;output=null;
     }
     private void check()throws IOException{if(stopped)throw new IOException("Cancelled");}
     private void connect(String address,int mode)throws IOException{
@@ -70,6 +79,17 @@ public final class Probe {
     }
     public void run(int mode,int port,String user,String password){run(mode,port,user,password,null);}
     public void run(int mode,int port,String user,String password,MailTask job){
+        MailProtocol existing=session;
+        if(existing!=null){
+            if(!stopped&&port==993&&owner.equals(user)&&route==mode){
+                try{existing.mailbox(job);job.success=true;return;}
+                catch(Exception lost){
+                    close();
+                    job.nextUid="";
+                    if(job.change!=null){job.error="Refresh to check the change";return;}
+                }
+            }else close();
+        }
         SessionRandom random;
         try{random=SessionRandom.get();}
         catch(Exception e){if(job!=null)job.error="Check card and boldmail.bin";log.add("Check card and boldmail.bin");return;}
@@ -90,8 +110,8 @@ public final class Probe {
                 connect("socket://"+server,mode);
                 check();
                 stage="TCP streams";
-                in=socket.openInputStream();
-                out=socket.openOutputStream();
+                input=in=socket.openInputStream();
+                output=out=socket.openOutputStream();
                 if(upgrade){
                     log.add("TCP OK, checking STARTTLS");
                     p=new MailProtocol(in,out,log);
@@ -109,6 +129,7 @@ public final class Probe {
                 p=new MailProtocol(tls.getInputStream(),tls.getOutputStream(),log);
                 if(i==0)p.imap(user,password,job);else p.smtp(upgrade,user,password,job);
                 if(job!=null)job.success=true;
+                if(i==0&&job!=null&&job.keep){owner=user;route=mode;session=p;}
                 log.add(stage+(i==0?"":" "+(upgrade?"587":"465"))+" passed");
             }catch(SecurityException denied){log.add("Network permission denied");}
             catch(Exception e){
@@ -125,10 +146,7 @@ public final class Probe {
                     log.add((p==null?stage:p.stage)+" failed"+(detail==null?"":" - "+detail));
                 }
             }finally{
-                close();
-                if(in!=null)try{in.close();}catch(Exception ignored){}
-                if(out!=null)try{out.close();}catch(Exception ignored){}
-                socket=null;
+                if(stopped||session==null)close();
             }
         }
     }

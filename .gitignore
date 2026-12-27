@@ -6,3 +6,5 @@
 *.pem
 .env*
 __pycache__/
+/FIRMWARE.md
+/*-local-review.md

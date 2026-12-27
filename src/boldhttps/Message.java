@@ -5,7 +5,15 @@ import org.bouncycastle.util.encoders.Base64;
 
 public final class Message {
     public String uid="",validity="",from="",subject="",date="",reply="",id="",text="";
-    public boolean unread,flagged;
+    public boolean unread,flagged,partial;
+    public String recipients="",structure="";
+    public int limit;
+    public String prefix="";
+    public String replyAll(String self){
+        Recipients r=new Recipients();
+        r.add(self,false);r.add(reply,false);
+        return r.add(recipients,true);
+    }
     public static boolean address(String s){
         int at=s.indexOf('@');
         if(at<1||at!=s.lastIndexOf('@')||at>=s.length()-1||s.length()>254)return false;
@@ -91,6 +99,7 @@ public final class Message {
     void headers(String raw){
         String sender=field(raw,"from");
         from=words(sender);
+        recipients=field(raw,"to")+","+field(raw,"cc");
         subject=words(field(raw,"subject"));
         date=field(raw,"date");
         String target=field(raw,"reply-to");
@@ -112,16 +121,10 @@ public final class Message {
                 if(tag.startsWith("br")||tag.equals("/p")||tag.equals("/div")||tag.equals("/tr"))out.append('\n');
                 i=end;
             }else if(!hide){
-                if(c=='&'){
-                    String[] keys={"&amp;","&lt;","&gt;","&quot;","&nbsp;","&#39;"};
-                    for(int k=0;k<keys.length;k++)if(s.startsWith(keys[k],i)){
-                        c="&<>\" '".charAt(k);i+=keys[k].length()-1;break;
-                    }
-                }
                 out.append(c);
             }
         }
-        return out.toString().trim();
+        return Entities.decode(out.toString(),true).trim();
     }
     private static String part(String raw,int depth,boolean allowHtml)throws IOException{
         if(depth>5)return "";
@@ -155,13 +158,12 @@ public final class Message {
             data=compact.toString().substring(0,compact.length()/4*4);
         }
         String value=decode(data,param(type,"charset"),enc);
-        return web?html(value):value.trim();
+        return web?html(value):Entities.decode(value,false).trim();
     }
     static String preview(String raw)throws IOException{
         String value=part(raw,0,false);
         if(value.length()==0)value=part(raw,0,true);
         if(value.length()==0)value="No readable text in this preview.";
-        if(raw.length()==49152)value+="\n\n[Preview limited to 48 KiB of message source]";
         return value;
     }
     static String encodedSubject(String s)throws IOException{

@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 "$jdk/java" -cp "$tmp:build" boldhttps.ProtocolTest
 "$jdk/java" -cp "$tmp:build" DisplayTest
 mkdir "$tmp/device"
-"$jdk/javac" -cp build -d "$tmp/device" tests/device/*.java src/MailPrefs.java src/AddressBook.java
+"$jdk/javac" -cp build -d "$tmp/device" tests/device/*.java src/MailPrefs.java src/AddressBook.java src/MailStore.java
 "$jdk/java" -cp "$tmp/device:build" DeviceTest
 python3 tests/check_package.py
 mkdir "$tmp/BlackBerry"
