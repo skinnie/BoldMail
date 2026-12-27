@@ -4,7 +4,7 @@ This guide records the Bold 9900 work from BoldPodcasts-Native and BoldMail. It 
 
 ## What worked on the phone
 
-The owner reported direct Wi-Fi podcast playback, Gmail IMAP authentication and a mailbox count of 2,182. Both SMTP connection checks passed after the 0.0.4 change. The SMTP probe stopped after greeting and EHLO. It did not authenticate or deliver mail. Carrier data, reading full MIME messages and SMTP submission in 0.1.0 still need hardware checks. Desktop tests use generated certificates, simulated accounts and local streams.
+The owner reported direct Wi-Fi podcast playback, Gmail IMAP authentication and a mailbox count of 2,182. Both SMTP connection checks passed after the 0.0.4 change. The SMTP probe stopped after greeting and EHLO. It did not authenticate or deliver mail. The owner later confirmed sending and receiving Gmail with BoldMail 0.1.0. Carrier routing and the new 0.2.0 UI need separate hardware checks. Desktop tests use generated certificates, simulated accounts and local streams.
 
 ## Porting to another app
 

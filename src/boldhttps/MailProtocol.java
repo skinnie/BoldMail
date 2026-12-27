@@ -209,7 +209,7 @@ public final class MailProtocol {
                 if(c=='\r'&&i+1<job.body.length()&&job.body.charAt(i+1)=='\n')continue;
                 if(c=='\n'||c=='\r')text.append("\r\n");else text.append(c);
             }
-            String data=Base64.toBase64String(text.toString().getBytes("UTF-8"));
+            String data=Base64.toBase64String(Utf8.encode(text.toString()));
             StringBuffer lines=new StringBuffer();
             for(int i=0;i<data.length();i+=76)
                 lines.append(data.substring(i,Math.min(i+76,data.length()))).append("\r\n");

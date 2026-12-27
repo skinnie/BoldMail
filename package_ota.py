@@ -5,9 +5,11 @@ import hashlib, time, zipfile
 src=Path('boldmail.cod')
 out=Path('ota')
 out.mkdir(exist_ok=True)
-lines=[s for s in src.with_suffix('.jad').read_text().splitlines() if not s.startswith(('MIDlet-Jar','RIM-COD'))]
+jad=src.with_suffix('.jad').read_text().splitlines()
+dependencies=next(line for line in jad if line.startswith('RIM-COD-Module-Dependencies: '))
+lines=[s for s in jad if not s.startswith(('MIDlet-Jar','RIM-COD'))]
 lines+=['RIM-COD-Module-Name: boldmail',
-        'RIM-COD-Module-Dependencies: net_rim_cldc',
+        dependencies,
         'RIM-COD-Creation-Time: '+str(int(time.time()))]
 if zipfile.is_zipfile(src):
     with zipfile.ZipFile(src) as z:

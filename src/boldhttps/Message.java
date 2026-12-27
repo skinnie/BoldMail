@@ -57,6 +57,7 @@ public final class Message {
             bytes=buf.toByteArray();
         }else bytes=raw.getBytes("ISO-8859-1");
         if(charset.length()==0||charset.equalsIgnoreCase("us-ascii"))charset="UTF-8";
+        if(charset.equalsIgnoreCase("UTF-8")||charset.equalsIgnoreCase("UTF8"))return Utf8.decode(bytes);
         try{return new String(bytes,charset);}
         catch(UnsupportedEncodingException e){return new String(bytes,"ISO-8859-1");}
     }
@@ -169,7 +170,7 @@ public final class Message {
             int end=Math.min(i+15,s.length());
             if(end<s.length()&&s.charAt(end-1)>=0xd800&&s.charAt(end-1)<=0xdbff)end--;
             if(i>0)result.append("\r\n ");
-            result.append("=?UTF-8?B?").append(Base64.toBase64String(s.substring(i,end).getBytes("UTF-8"))).append("?=");
+            result.append("=?UTF-8?B?").append(Base64.toBase64String(Utf8.encode(s.substring(i,end)))).append("?=");
             i=end;
         }
         return result.toString();

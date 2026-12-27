@@ -8,6 +8,9 @@ jad=(ota/'boldmail.jad').read_bytes()
 attrs=dict(line.split(': ',1) for line in jad.decode().splitlines() if line)
 pkg=app/('BoldMail-'+attrs['MIDlet-Version']+'-9900.zip')
 with zipfile.ZipFile(pkg) as z,zipfile.ZipFile(app/'out/boldmail.cod') as bundle:
+    deps=attrs['RIM-COD-Module-Dependencies']
+    assert {'net_rim_cldc','net_rim_pdap'} <= set(deps.split(','))
+    assert 'RIM-COD-Module-Dependencies: '+deps in (app/'out/boldmail.jad').read_text().splitlines()
     assert z.testzip() is None and z.read('boldmail.jad')==jad
     assert z.read('README.md')==(app/'README.md').read_bytes()
     assert z.read('TLS-OS71.md')==(app/'TLS-OS71.md').read_bytes()
