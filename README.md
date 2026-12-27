@@ -23,3 +23,10 @@ The reader requests the first 48 KiB of message source and displays plain text o
 Run `./build.sh` then `./test.sh` on Linux. Override JDK with a JDK 8 bin directory, SDK with the BlackBerry SDK root containing lib/net_rim_api.jar and bin/rapc.jar, and PG with the ProGuard 6.2.2 base JAR if using a different toolchain layout. Also install Python 3 with Pillow, OpenSSL, Mozilla CA certificates, gdk-pixbuf-thumbnailer and zip. Proprietary SDK files are external. The generated BoldMail-0.1.0-9900.zip includes installation files and licences.
 
 See [Direct TLS on OS 7.1](TLS-OS71.md) for reuse in other apps, the SMTP error 80 fix and test coverage. The 0.0.4 probe passed connection checks on the owner's phone. Confirm 0.1.0 on hardware by opening one message and sending a short test to yourself before using it further.
+
+## Credits and licences
+
+- [wumbomumbo/SocketTLS](https://github.com/wumbomumbo/SocketTLS/tree/52b31c2359edcec2c1b594bb9981fc393fb7dd2b) provided the BlackBerry OS port and Java compatibility classes. Copyright © 2025 wumbomumbo. See the [MIT notice](vendor/SocketTLS/LICENSE).
+- [The Legion of the Bouncy Castle](https://github.com/bcgit/bc-java) developed the underlying TLS and cryptography library. This app uses the legacy Java ME sources distributed with SocketTLS. See the [2000–2016 licence notice](vendor/SocketTLS/src/org/bouncycastle/LICENSE.java).
+
+BoldHTTPS provides the application-specific certificate checks, trust store packaging and one-time seed setup. BoldMail adds the mail protocols, native interface and [CertificateRequest compatibility change](TLS-OS71.md). Both upstream notices ship in the installer ZIP. Keep them with redistributed copies. The upstream licences apply to their respective components.
