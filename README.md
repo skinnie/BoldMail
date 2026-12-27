@@ -1,20 +1,25 @@
-# BoldMail Probe 0.0.4 for BlackBerry Bold 9900
+# BoldMail 0.1.0
 
-Updating from an earlier version? Install the new JAD and all matching CODs from a fresh folder over the existing app. Keep app data. Skip seed setup if IMAP already passed. Click a failed row for its full diagnostic.
- 
-Version 0.0.4 limits optional client-signature hash tracking to algorithms implemented by the bundled TLS library. Server certificate validation and handshake verification remain enabled. No client certificate is needed for this test if the server accepts an empty client chain.
- 
-For SMTP errors, exit and reopen BoldMail. Choose Test SMTP 465 only first. Repeat from a fresh launch with Test SMTP 587 only. Record the port, handshake stage, selected cipher type if shown, exception type and alert. Neither test sends credentials.
+Native standalone Gmail client for the BlackBerry Bold 9900 running OS 7.1. Experimental handset build. No BIS, proxy or companion server. The first install uses an offline computer once to generate the app's private random seed.
 
-Experimental unsigned native OS 7.1 diagnostic. Start with **Test connections**. It needs no account. Use a separate test mailbox for the optional read-only check. The TLS implementation checks the hostname and an ordered chain against bundled roots, without revocation lookup. It has not been audited for private mail.
+## Install or update
 
-## First install
+**Already using the working probe?** Keep the app and its data. Extract the new ZIP to a fresh folder and install its JAD with all matching CODs. Skip seed generation. Never mix sibling CODs from different builds.
 
-1. Extract the ZIP on a trusted computer. Copy boldmail.jad and **all** boldmail*.cod files together to a new folder on the card.
-2. Open the extracted setup_https.html offline on the computer. Generate a fresh 48-byte file and save it at BlackBerry/boldmail.bin on the card. Alternatively run setup_https.py with the card root as its argument. Keep this file private and delete extra copies. Never reuse the podcasts seed. The first test imports and removes this file. Repeat setup only after clearing app data.
-3. Eject the card, disconnect USB and open boldmail.jad on the phone. Allow network and card access. Check the phone date and time.
-4. Choose Test connections. Scroll up to check for IMAP passed, SMTP 465 passed and SMTP 587 passed. Click a line for details. T and B jump to the top and bottom. Back cancels or clears results. Menu offers the same actions.
-5. To test carrier TCP, enable mobile data, configure the carrier Internet APN and turn Wi-Fi off. Select Network to cycle through Wi-Fi only, Mobile data and Auto. Auto tries Wi-Fi first and falls back on socket-open failure only. The phone chooses EDGE or 3G according to carrier coverage. Data charges can apply. The app starts in Wi-Fi only each launch.
-6. Optional — choose Check inbox. Enter the complete email address and a dedicated Google app password, never your normal password. Spaces between groups are fine. Revoke the app password after testing. No credentials or message headers are saved by the app. Results remain onscreen until Back or exit. Avoid sharing screenshots containing mail.
+For a new install, extract the ZIP on a trusted computer. Open setup_https.html locally and save a new private 48-byte file at `BlackBerry/boldmail.bin` on the microSD card. Alternatively run setup_https.py with the card root as its argument. Never reuse a podcast seed or upload the file. The app imports it on first connection and removes it. Copy the JAD and all CODs to a separate folder on the card. Disconnect USB, open boldmail.jad and allow Internet and card access. Check the phone date and time.
 
-The probe connects directly to imap.gmail.com on 993 and smtp.gmail.com on 465 (implicit TLS) and 587 (mandatory STARTTLS followed by a fresh EHLO). DNS and TCP are reported together. SMTP checks greeting and EHLO only. Check inbox uses IMAP EXAMINE and BODY.PEEK for up to five recent From and Subject headers, capped at 4096 bytes each. Encoded MIME words may appear as raw text. No message bodies, sending, background sync or notification support. A blocked OS socket open may take time to cancel.
+## On the Bold
+
+1. Connect to Wi-Fi. Test connections checks Gmail without signing in. The Menu also provides individual SMTP tests. Click any result for details.
+2. Open inbox with your complete Gmail address and a dedicated [Google app password](https://support.google.com/accounts/answer/185833). Use a test account. The app holds credentials in memory for the session. Back from the inbox signs out. Switching apps leaves the session open.
+3. Scroll through 25 messages per page, newest first. An asterisk indicates unread mail. Select Older or Newer at the bottom. Click the trackpad, tap or press Enter to read. T and B jump to the top and bottom. F refreshes the latest page.
+4. Press C to compose or R to reply. Check the recipient, especially when Reply-To differs from From. Choose Send and confirm. SMTP 465 is the default. Select Outgoing mail on the home screen to switch to 587 with mandatory STARTTLS. A connection loss during submission may leave delivery uncertain. Check Sent before retrying.
+5. For carrier data, configure the Internet APN and enable mobile data. Network cycles through Wi-Fi only, Mobile data and Auto. Auto tries Wi-Fi first and can incur carrier charges after a socket-open failure. The carrier and handset select EDGE or 3G. The app defaults to Wi-Fi each launch.
+
+The reader requests the first 48 KiB of message source and displays plain text or a basic text extraction from HTML. No remote images load. Long messages, attachments, uncommon character sets and complex MIME layouts may give incomplete previews. Reading leaves Gmail flags unchanged. Single-recipient plain-text sending only. No saved drafts, offline storage, push or background sync. This legacy TLS implementation checks server identity and bundled roots without revocation lookup. It has not been audited for sensitive mail.
+
+## Build and verification
+
+Run `./build.sh` then `./test.sh` on Linux. Override JDK with a JDK 8 bin directory, SDK with the BlackBerry SDK root containing lib/net_rim_api.jar and bin/rapc.jar, and PG with the ProGuard 6.2.2 base JAR if using a different toolchain layout. Also install Python 3 with Pillow, OpenSSL, Mozilla CA certificates, gdk-pixbuf-thumbnailer and zip. Proprietary SDK files are external. The generated BoldMail-0.1.0-9900.zip includes installation files and licences.
+
+See [Direct TLS on OS 7.1](TLS-OS71.md) for reuse in other apps, the SMTP error 80 fix and test coverage. The 0.0.4 probe passed connection checks on the owner's phone. Confirm 0.1.0 on hardware by opening one message and sending a short test to yourself before using it further.

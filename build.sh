@@ -2,13 +2,13 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DISK="$(realpath "$HERE/../..")"
-JDK="$DISK/dev-toolchain/jdk8u504-b01/bin"
-SDK="$DISK/gmaps-bb/mgmaps142/sdk/bb5"
+JDK="${JDK:-$DISK/dev-toolchain/jdk8u504-b01/bin}"
+SDK="${SDK:-$DISK/gmaps-bb/mgmaps142/sdk/bb5}"
 API="$SDK/lib/net_rim_api.jar"
-PG="$DISK/dev-toolchain/proguard/proguard-base-6.2.2.jar"
+PG="${PG:-$DISK/dev-toolchain/proguard/proguard-base-6.2.2.jar}"
 
-source "$HERE/../BoldHTTPS/env.sh"
-test -f "$SOCKET/src/SocketTLS/TLSSocketHandler.java"
+LIB="${LIB:-$HERE/vendor/BoldHTTPS}"
+SOCKET="${SOCKET:-$HERE/vendor/SocketTLS}"
 rm -rf "$HERE/build" "$HERE/out" && mkdir -p "$HERE/build" "$HERE/out"
 
 VERSION=$(sed -n 's/^    private static final String VERSION="\([^"]*\)";/\1/p' "$HERE/src/BoldMail.java")
@@ -48,15 +48,15 @@ chmod +x "$STUB/preverify"; cp "$SDK/bin/rapc.jar" "$STUB/rapc.jar"; export PATH
 
 cd "$HERE/out"
 cat > boldmail.jad <<EOR
-MIDlet-Name: BoldMail Probe
+MIDlet-Name: BoldMail
 MIDlet-Version: $VERSION
 MIDlet-Vendor: Independent
-MIDlet-Description: Gmail connection and inbox test
+MIDlet-Description: Native Gmail client for BlackBerry OS 7.1
 MIDlet-Jar-URL: boldmail.jar
 MIDlet-Jar-Size: $(stat -c %s boldmail.jar)
 MicroEdition-Profile: MIDP-2.0
 MicroEdition-Configuration: CLDC-1.1
-MIDlet-1: BoldMail Probe,icon.png,
+MIDlet-1: BoldMail,icon.png,
 RIM-MIDlet-Flags-1: 0
 EOR
 
@@ -75,4 +75,4 @@ test -s out/BouncyCastle-LICENSE.txt
 rm -f "BoldMail-${VERSION}-9900.zip"
 sed 's/Bold Podcasts/BoldMail/g;s/BOLD PODCASTS/BOLDMAIL/g;s/boldhttps.bin/boldmail.bin/g;s/HTTPS/TLS/g;s/Skip this step if TLS already works/Skip this step if BoldMail has already imported its file/;s/open a show in .* on the Bold/run Test connections in BoldMail/' "$LIB/setup_https.html" > out/setup_https.html
 sed 's/boldhttps.bin/boldmail.bin/g;s/Bold Podcasts/BoldMail/g;s/open a show in My podcasts/run Test connections in BoldMail/g' "$LIB/setup_https.py" > out/setup_https.py
-zip -q -j "BoldMail-${VERSION}-9900.zip" out/ota/* out/*LICENSE* out/setup_https.* README.md
+zip -q -j "BoldMail-${VERSION}-9900.zip" out/ota/* out/*LICENSE* out/setup_https.* README.md TLS-OS71.md

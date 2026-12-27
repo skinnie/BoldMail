@@ -68,11 +68,12 @@ public final class Probe {
         }
         throw new IOException("TCP unavailable");
     }
-    public void run(int mode,int port,String user,String password){
+    public void run(int mode,int port,String user,String password){run(mode,port,user,password,null);}
+    public void run(int mode,int port,String user,String password,MailTask job){
         SessionRandom random;
         try{random=SessionRandom.get();}
-        catch(Exception e){log.add("Check card and boldmail.bin");return;}
-        for(int i=0;i<(user==null?3:1)&&!stopped;i++){
+        catch(Exception e){if(job!=null)job.error="Check card and boldmail.bin";log.add("Check card and boldmail.bin");return;}
+        for(int i=0;i<3&&!stopped;i++){
             int current=i==0?993:i==1?465:587;
             if(port!=0&&port!=current)continue;
             String host=i==0?"imap.gmail.com":"smtp.gmail.com";
@@ -106,11 +107,13 @@ public final class Probe {
                 log.add("TLS 1.2 + certificate OK");
                 stage=i==0?"IMAP":"SMTP";
                 p=new MailProtocol(tls.getInputStream(),tls.getOutputStream(),log);
-                if(i==0)p.imap(user,password);else p.smtp(upgrade);
+                if(i==0)p.imap(user,password,job);else p.smtp(upgrade,user,password,job);
+                if(job!=null)job.success=true;
                 log.add(stage+(i==0?"":" "+(upgrade?"587":"465"))+" passed");
             }catch(SecurityException denied){log.add("Network permission denied");}
             catch(Exception e){
                 if(!stopped){
+                    if(job!=null)job.error=(p==null?stage:p.stage)+" failed";
                     if(tls!=null&&stage.equals("TLS 1.2")){
                         log.add("Port "+current+" / "+tls.step);
                         if(client.cipher!=null)log.add("Selected ECDHE-"+client.cipher);

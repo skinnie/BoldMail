@@ -1,13 +1,13 @@
 """Run the mail probe with a local OpenSSL server over pipes and a temporary CA."""
 from pathlib import Path
-import ssl,subprocess,tempfile,sys
+import os,ssl,subprocess,tempfile,sys
 app=Path(__file__).resolve().parents[1]
-jdk=app.parents[1]/'dev-toolchain/jdk8u504-b01/bin'
-api=app.parents[1]/'gmaps-bb/mgmaps142/sdk/bb5/lib/net_rim_api.jar'
+jdk=Path(os.environ.get('JDK',app.parents[1]/'dev-toolchain/jdk8u504-b01/bin'))
+api=Path(os.environ.get('SDK',app.parents[1]/'gmaps-bb/mgmaps142/sdk/bb5'))/'lib/net_rim_api.jar'
 build=Path(sys.argv[1]) if len(sys.argv)>1 else app/'build'
 def openssl(*args):
     subprocess.run(['openssl',*args],cwd=d,check=True,stderr=subprocess.PIPE)
-def test(port,request,expect,wrong=False):
+def test(port,request,expect,wrong=False,submit=False):
     ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version=ctx.maximum_version=ssl.TLSVersion.TLSv1_2
     ctx.set_ciphers('ECDHE-ECDSA-AES128-GCM-SHA256')
@@ -15,7 +15,7 @@ def test(port,request,expect,wrong=False):
     if request:ctx.verify_mode=ssl.CERT_OPTIONAL
     incoming,outgoing=ssl.MemoryBIO(),ssl.MemoryBIO()
     server=ctx.wrap_bio(incoming,outgoing,server_side=True)
-    proc=subprocess.Popen([jdk/'java','-cp',cp,'SmtpClient',str(port),expect],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+    proc=subprocess.Popen([jdk/'java','-cp',cp,'SmtpClient',str(port),expect]+(["submit"] if submit else []),stdin=subprocess.PIPE,stdout=subprocess.PIPE)
     def write(data):
         proc.stdin.write(data)
         proc.stdin.flush()
@@ -41,6 +41,21 @@ def test(port,request,expect,wrong=False):
         assert expect.endswith('passed') and not server.getpeercert()
         if port==465:step(lambda:server.write(b'220 hello\r\n'))
         assert step(lambda:server.read(512)).startswith(b'EHLO ')
+        if submit:
+            def receive(ending=b'\r\n'):
+                data=b''
+                while not data.endswith(ending):data+=step(lambda:server.read(4096))
+                return data
+            step(lambda:server.write(b'250 AUTH PLAIN LOGIN\r\n'))
+            assert receive().startswith(b'AUTH PLAIN ')
+            step(lambda:server.write(b'235 OK\r\n'))
+            assert receive()==b'MAIL FROM:<sender@example.invalid>\r\n'
+            step(lambda:server.write(b'250 sender\r\n'))
+            assert receive()==b'RCPT TO:<recipient@example.invalid>\r\n'
+            step(lambda:server.write(b'250 recipient\r\n'))
+            assert receive()==b'DATA\r\n'
+            step(lambda:server.write(b'354 go\r\n'))
+            assert b'QSBsb2NhbCB0ZXN0' in receive(b'\r\n.\r\n')
         step(lambda:server.write(b'250 hello\r\n'))
         assert step(lambda:server.read(512))==b'QUIT\r\n'
     except (ssl.SSLError,EOFError,BrokenPipeError):
@@ -84,4 +99,5 @@ public class RecordStore{
     test(465,False,'SMTP 465 passed')
     for port in [465,587]:
         test(port,True,'IllegalArgumentException' if '--old' in sys.argv else f'SMTP {port} passed')
+        if '--old' not in sys.argv:test(port,True,f'SMTP {port} passed',submit=True)
     test(465,True,'hostname mismatch',True)
